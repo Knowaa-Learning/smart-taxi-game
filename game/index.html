@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סמארט טקסי</title>
+<style>
+@font-face{font-family:Ploni;font-weight:900;src:url(assets/ploni-black.woff)}
+@font-face{font-family:Ploni;font-weight:700;src:url(assets/ploni-bold.woff)}
+@font-face{font-family:Ploni;font-weight:300;src:url(assets/ploni-light.woff)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#050a24;overflow:hidden;font-family:Ploni,Arial,sans-serif;color:#fff}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;direction:rtl}
+#cab{position:absolute;inset:0;will-change:transform}
+#cab canvas,#cab video{position:absolute;inset:0;width:100%;height:100%}
+#cab video{object-fit:cover;opacity:0}
+
+/* המסך שבגב המושב */
+#screen{position:absolute;left:531px;top:238px;width:1322px;height:602px;border-radius:92px;overflow:hidden;display:grid;place-items:center;text-align:center}
+#call{opacity:0;transform:scale(.6)}
+#call small{display:block;font-size:64px;font-weight:700;color:#8ff0dc}
+#call b{display:block;font-size:250px;line-height:1;font-weight:900;text-shadow:0 0 50px #18a8ffcc,0 10px 0 #001a6b}
+[data-mode=announce] #call{animation:pop .7s .35s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes pop{to{opacity:1;transform:none}}
+#sweep{position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 42%,#ffffff55 50%,transparent 58%);transform:translateX(-100%)}
+[data-mode=announce] #sweep{animation:sweep .9s .3s ease-out}
+@keyframes sweep{to{transform:translateX(100%)}}
+
+/* שורת הסטטוס */
+.hud{position:absolute}
+.hud img{display:block;width:100%;height:100%}
+#logo{left:1715px;top:14px;width:188px;height:112px}
+#logo img{position:absolute}
+#logo img:nth-child(2){left:31px;top:15px;width:126px;height:46px}
+#logo img:nth-child(3){left:74px;top:59px;width:79px;height:22px}
+#money{left:22px;top:22px;min-width:300px;height:64px;padding:0 26px 4px;display:flex;align-items:center;justify-content:center;gap:16px;border-radius:18px;background:linear-gradient(#2a3a7ae0,#0e1a4ae0);border:1.5px solid #ffffff4d;font-size:28px;font-weight:700}
+#money b{font-size:32px;font-weight:900}
+#ladder{position:absolute;left:50%;top:34px;transform:translateX(-50%);width:452px;height:66px;display:flex;gap:6px;padding:6px;border-radius:18px;background:linear-gradient(#2a3a7acc,#0e1a4acc);border:1.5px solid #ffffff40}#screen:has(#quiz.on) #ladder{opacity:0}
+#ladder span{flex:1;display:grid;place-items:center;font-size:27px;font-weight:700;border-radius:12px;color:#ffffff80;transition:.35s}
+#ladder .on{background:linear-gradient(#a5f5de,#6fdcc0);color:#0d1a4c}
+#bubble{left:252px;bottom:926px;max-width:960px;line-height:1.2;text-wrap:balance;padding:16px 34px 20px;border-radius:26px;background:#fff;color:#14205a;box-shadow:0 12px 34px #050a2466;font-size:34px;font-weight:700;z-index:6;opacity:0;transform:translateY(20px) scale(.85);transform-origin:10% 100%;transition:.35s cubic-bezier(.2,1.5,.4,1)}
+#bubble:after{content:"";position:absolute;left:46px;bottom:-22px;border:12px solid transparent;border-top-color:#fff;border-left-color:#fff}
+#bubble.long{left:338px;font-size:30px;transform-origin:4% 100%}
+#bubble.show{opacity:1;transform:none}
+
+/* סיפור הלקוח: ממלא את המסך, ואז מתכווץ לתמונה ליד השאלה */
+#story{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;transform-origin:0 0;background:#0b1c6e;transition:transform .8s cubic-bezier(.6,0,.2,1),border-radius .8s}
+#story svg,#story video,#story>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#story video{opacity:1}
+#story.play{animation:tv .45s ease-out forwards}
+@keyframes tv{0%{opacity:1;clip-path:inset(49.6% 0);filter:brightness(4)}55%{clip-path:inset(0);filter:brightness(2.2)}100%{opacity:1;clip-path:inset(0);filter:none}}
+#story.mini{opacity:1;transform:translate(52px,44px) scale(.33);border-radius:44px;box-shadow:0 0 0 5px #ffffff80,0 0 60px #18a8ff66}
+/* הסרטון זז שמאלה ונמוג לכחול; הסיפור נכתב בעמודה אחת מימין. טקסט ותזמון ב-questions.js */
+#story .film{inset:0 auto 0 -70px;width:1070px;height:602px;transition:left .8s cubic-bezier(.6,0,.2,1),width .8s cubic-bezier(.6,0,.2,1)}
+#story.mini .film{left:0;width:1322px}
+#tell{position:absolute;inset:0;padding:0 64px 0 0;display:flex;flex-direction:column;justify-content:center;gap:26px;text-align:right;transition:opacity .3s;
+  background:linear-gradient(270deg,#0b1c6e 0,#0b1c6e 31%,#0b1c6ee0 37%,#0b1c6e66 45%,#0b1c6e00 53%)}
+#story.mini #tell{opacity:0}
+#tell p{width:345px;font-size:37px;line-height:1.15;font-weight:700}#tell .brand{color:#ff5a23}
+#tell .hot{font-size:64px;line-height:.98;font-weight:900}
+#tell w{display:inline-block;white-space:nowrap}#tell i{font-style:normal;opacity:0;position:relative}#tell i.on{opacity:1}
+#tell i.now::after{content:'';position:absolute;right:calc(100% + 5px);top:.14em;width:5px;height:.92em;border-radius:3px;background:#7ff0d3;box-shadow:0 0 16px #7ff0d3}
+#story.mini .cap{opacity:0!important;animation:none}
+.shot{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.shot img{position:absolute;left:0;top:50%;width:100%;margin-top:-28.125%}
+.play .s1{animation:show 2.3s step-end both}
+.play .s2{animation:show 1.75s 2.25s step-end forwards}
+.play .s3{animation:stay 0s 3.95s forwards}
+.mini .s3{visibility:visible}
+@keyframes show{0%{visibility:visible}100%{visibility:hidden}}@keyframes stay{to{visibility:visible}}
+/* הליכה: התקרבות עם קפיצות קלות של צעדים */
+.play .s1 img{transform-origin:68% 42%;animation:walk 2.4s linear both}
+@keyframes walk{0%{transform:scale(1.06)}12%{transform:scale(1.09) translateY(-7px)}25%{transform:scale(1.12)}37%{transform:scale(1.15) translateY(-7px)}50%{transform:scale(1.18)}62%{transform:scale(1.21) translateY(-7px)}75%{transform:scale(1.24)}87%{transform:scale(1.27) translateY(-7px)}100%{transform:scale(1.3)}}
+/* הבהלה: זום מהיר שנבלם ורעד */
+.play .s2 img{transform-origin:66% 36%;animation:gasp 1.8s 2.25s both}
+@keyframes gasp{0%{transform:scale(1.05);filter:brightness(2)}16%{transform:scale(1.5);filter:none}22%{transform:scale(1.42) translateX(7px)}28%{transform:scale(1.45) translateX(-6px)}34%{transform:scale(1.44)}100%{transform:scale(1.52)}}
+/* המקום הריק של המראה */
+.play .s3 img{transform-origin:46% 52%;animation:reveal 2.4s 3.95s cubic-bezier(.1,.9,.3,1) both}
+@keyframes reveal{0%{transform:scale(1.7);filter:brightness(2.4)}14%{filter:none}100%{transform:scale(1.12)}}
+.mini .s3 img{transform-origin:46% 52%;transform:scale(1.12)}
+.cap{position:absolute;left:50%;bottom:44px;transform:translate(-50%,30px);white-space:nowrap;padding:12px 38px 16px;border-radius:26px;background:#07123fe6;font-size:44px;font-weight:700;opacity:0}
+.play .c1{animation:cap 2.2s .5s both}.play .c2{animation:capin .35s 4.2s cubic-bezier(.2,1.7,.4,1) forwards}.c2{left:29%;top:56px;bottom:auto;background:#ff3f7f;font-weight:900;font-size:60px}
+@keyframes cap{12%,85%{opacity:1;transform:translate(-50%,0)}to{opacity:0}}@keyframes capin{to{opacity:1;transform:translate(-50%,0)}}
+
+/* השאלה */
+#quiz{position:absolute;inset:0;padding:40px 52px 0;text-align:right;visibility:hidden}
+#quiz.on{visibility:visible}
+#ask{height:206px;margin-left:460px;display:flex;flex-direction:column;align-items:flex-start}
+#chip{padding:5px 26px 10px;border-radius:12px;background:linear-gradient(#a5f5de,#6fdcc0);color:#0d1a4c;font-size:28px;font-weight:700}
+#facts{margin-top:18px;font-size:31px;line-height:1.2;font-weight:300}#facts span{display:block}#facts.long{margin-top:12px;font-size:25px;text-wrap:pretty}#facts.long+h2{margin-top:10px}
+#ask h2{margin-top:16px;font-size:40px;font-weight:700;line-height:1.1;color:#9ff3dd}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:34px;transition:opacity .3s}#answers.away{opacity:0}
+#answers button{--c:#fff;position:relative;height:124px;padding:0 84px 6px 24px;border-radius:14px;border:1.5px solid #ffffff59;background:linear-gradient(90deg,#ffffff57,#ffffff1f);color:#fff;font:300 31px/1.2 Ploni,Arial;text-align:right;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s,opacity .3s}
+#answers button::before{content:'';position:absolute;right:24px;top:50%;width:36px;height:36px;margin-top:-18px;border-radius:50%;border:2px solid #ffffffb0;display:grid;place-items:center;font:700 24px/1 Arial;color:#0d1a4c}
+#quiz.on #answers .in,#quiz.on #ask>*{animation:rise .45s calc(var(--i)*.12s) backwards cubic-bezier(.2,1.4,.4,1)}
+@keyframes rise{from{opacity:0;transform:translateY(50px)}}
+#answers button:not(:disabled):hover{background:#1b2558d9;border-color:#ffffffa0;box-shadow:0 0 26px #7fb4ff55}
+#answers button:focus-visible,.go:focus-visible,#skip:focus-visible{outline:5px solid #fff;outline-offset:4px}
+#answers button:disabled{cursor:default;opacity:.5}
+#answers .lock{opacity:1!important;background:#43284ee6;border-color:#f7906f;animation:beat .4s infinite alternate!important}#answers .lock::before{border-color:#f7906f;background:radial-gradient(#ff7a52 45%,transparent 50%)}@keyframes beat{from{box-shadow:0 0 10px #ff6b4544}to{box-shadow:0 0 46px #ff6b45cc}}
+#answers .good{opacity:1!important;font-weight:700;background:linear-gradient(#3b8a87,#1c3a5c);border-color:#7fe6cb;box-shadow:0 0 40px #7fe6cb88}#answers .good::before{content:'✓';border-color:#7fe6cb;background:#7fe6cb}
+#answers .bad{opacity:.85!important;background:linear-gradient(#8a3049,#3d1c40);border-color:#ef6470}#answers .bad::before{content:'✕';border-color:#ef6470;background:#ef6470;font-size:20px}
+#explain{--c:#7fe6cb;position:absolute;inset:278px 52px 40px;padding:34px 44px 26px;border-radius:26px;background:linear-gradient(#0c1138f5,#070a20f5);border:2.5px solid var(--c);box-shadow:0 0 44px color-mix(in srgb,var(--c) 45%,transparent);display:flex;align-items:center;gap:40px;opacity:0;transform:translateY(60px);visibility:hidden;transition:.45s cubic-bezier(.2,1.2,.4,1)}
+#explain.miss{--c:#ef6470}
+#explain::before{content:'✓';position:absolute;left:50%;top:-40px;width:78px;height:78px;margin-left:-39px;border-radius:50%;border:5px solid #0c1138;background:var(--c);box-shadow:0 0 30px var(--c);color:#0d1a4c;font:700 46px/66px Arial;text-align:center}#explain.miss::before{content:'✕';font-size:38px}
+#explain.on{opacity:1;transform:none;visibility:visible}
+#explain p{flex:1;font-size:32px;line-height:1.3;font-weight:300}#explain b{display:block;font-size:42px;line-height:1.2;font-weight:900;color:var(--c);margin-bottom:8px}
+.go{border:0;border-radius:60px;padding:16px 44px 22px;background:linear-gradient(100deg,#f59a80,#f0683f);color:#fff;font:900 34px Ploni,Arial;cursor:pointer;white-space:nowrap;box-shadow:0 0 34px #ff6b4580;transition:filter .2s,box-shadow .2s}.go:hover{filter:brightness(1.08);box-shadow:0 0 52px #ff6b45b0}
+/* פרק 2: תיק לקוח דיגיטלי */
+#case{position:absolute;inset:0;text-align:right;visibility:hidden;--c:#6fe9ff;
+  background:linear-gradient(#ffffff08 1px,transparent 1px) 0 0/100% 34px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/34px 100%,radial-gradient(90% 120% at 82% 70%,#0f3f8ecc,#070d38f2 62%)}
+#case.on{visibility:visible;animation:tv .45s ease-out}
+#screen:has(#case.on) #ladder,#screen:has(#case.on) #begin{opacity:0;visibility:hidden}
+/* תעודה */
+.idcard{position:absolute;right:58px;top:40px;width:400px;height:196px;display:flex;gap:24px;align-items:center}
+.photo{position:relative;flex:none;width:196px;height:196px;border-radius:14px;overflow:hidden;border:2px solid var(--c);box-shadow:0 0 26px #38c8ff66}
+.photo img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;transform:scale(1.18);transform-origin:50% 38%}
+.on .photo img{animation:scan 1s .35s linear backwards}@keyframes scan{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.photo u{position:absolute;left:0;right:0;top:0;height:5px;background:#d8fbff;box-shadow:0 0 22px 7px var(--c);opacity:0}.on .photo u{animation:beam 1s .35s linear}@keyframes beam{from{top:0;opacity:1}to{top:100%;opacity:1}}
+.idcard .name b{display:block;font-size:76px;line-height:1;font-weight:900}.idcard .name span{display:block;margin-top:8px;font-size:36px;font-weight:300;color:#bff4ff}
+#case w{display:inline-block;white-space:nowrap}#case i{font-style:normal;opacity:0}#case i.on{opacity:1}
+/* הולוגרמה: הרקע השחור נעלם במיזוג, נשאר רק האור */
+.holo{position:absolute;right:48px;bottom:78px;width:420px}.holo svg{display:block;width:100%;overflow:visible}
+.holo ellipse{fill:none;stroke:var(--c);transform-origin:200px 70px;transform-box:view-box}.holo ellipse:first-of-type{fill:url(#hg);stroke:none}
+.r1{stroke-width:2.5;stroke-dasharray:70 12;animation:dash 14s linear infinite}.r2{stroke-width:1.5;opacity:.7;stroke-dasharray:3 9;animation:dash 9s linear infinite reverse}.r3{stroke-width:2;opacity:.9;animation:puls 2.4s ease-in-out infinite}
+@keyframes dash{to{stroke-dashoffset:-820}}@keyframes puls{50%{opacity:.3}}
+#cab #case video{inset:auto 35px 104px auto;width:440px;height:248px;object-fit:contain;opacity:1;mix-blend-mode:screen;pointer-events:none}
+.on video{animation:rez 1.3s 1s cubic-bezier(.3,.6,.3,1) backwards}@keyframes rez{from{clip-path:inset(85% 0 0 0);filter:brightness(3)}to{clip-path:inset(0);filter:none}}
+.price{position:absolute;right:58px;bottom:34px;width:400px;text-align:center;font-size:30px;font-weight:300;color:#bff4ff;animation:rise .4s 2s backwards}.price b{margin-right:10px;font-size:42px;font-weight:900;color:#fff}
+/* מסך בלי לקוח (הגנה משפטית): המאזניים גדולים, ומתנדנדים לאט */
+#case.solo .holo{bottom:70px}#cab #case img.still{position:absolute;right:40px;bottom:100px;width:420px;mix-blend-mode:screen;pointer-events:none;transform-origin:50% 90%;animation:sway 6s ease-in-out infinite}
+/* הולוגרמת תיק פוליסה (שאלת ההגנה המשפטית) */
+#cab #case .doc{position:absolute;right:52px;bottom:104px;width:440px;height:391px;pointer-events:none;animation:docin .9s ease-out backwards,docfloat 5s ease-in-out 1s infinite}
+#case .doc img{position:absolute;inset:0;width:100%;height:100%}
+#case .doc .scan{position:absolute;left:46%;width:36%;top:18%;height:3px;background:#dffbff;box-shadow:0 0 14px 4px #6fe9ff;opacity:0;animation:docscan 2.2s .7s ease-in-out forwards}
+#case .doc .hit{position:absolute;left:49.5%;width:29%;top:42.6%;height:3.6%;border-radius:4px;background:#dffbff;box-shadow:0 0 12px 3px #6fe9ff,0 0 30px 6px #38c8ff88;opacity:0;animation:dochit .5s 2.9s forwards,dochitp 1.8s 3.4s ease-in-out infinite}
+#case .doc .wire{position:absolute;left:64%;top:4%;width:2px;height:38.6%;background:linear-gradient(#6fe9ff00,#6fe9ff);transform-origin:bottom;transform:scaleY(0);animation:docwire .4s 3.2s forwards}
+#case .doc .clause{position:absolute;left:64%;top:-9%;translate:-50% 0;white-space:nowrap;padding:9px 20px 12px;border-radius:14px;border:1.5px solid #bff6ff;background:#0a1d5ef2;color:#fff;font-size:26px;font-weight:700;box-shadow:0 0 26px #38c8ffaa,inset 0 0 14px #38c8ff44;opacity:0;transform:scale(.6);transform-origin:center bottom;animation:docclause .5s 3.5s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes docscan{0%{top:18%;opacity:1}70%{top:70%;opacity:1}85%{top:42%;opacity:.8}100%{top:44%;opacity:0}}
+@keyframes dochit{to{opacity:1}}@keyframes dochitp{50%{box-shadow:0 0 18px 5px #6fe9ff,0 0 44px 10px #38c8ffaa}}
+@keyframes docwire{to{transform:scaleY(1)}}@keyframes docclause{to{opacity:1;transform:none}}
+@keyframes docin{from{opacity:0;transform:translateY(30px) scale(.92)}}@keyframes docfloat{50%{translate:0 -10px}}
+#case.miss .doc{filter:hue-rotate(150deg)}
+@keyframes sway{0%,100%{transform:perspective(900px) rotateY(-22deg)}50%{transform:perspective(900px) rotateY(22deg)}}
+/* טבלת השתתפות עצמית */
+.tablebtn{position:absolute;right:62px;bottom:24px;width:390px;padding:10px 0 14px;border-radius:40px;border:1.5px solid #6fe9ff;background:#0b1c6ee6;color:#fff;font:700 27px Ploni,Arial;cursor:pointer;z-index:2}.tablebtn:hover{background:#6fe9ff33}
+#case:has(.tablebtn) .price{display:none}
+.tbl{position:absolute;inset:26px;z-index:3;padding:58px 40px 30px;border-radius:40px;background:#070b2af7;border:1.5px solid #6fe9ff80;display:grid;place-items:center;animation:rise .3s}
+.tbl table{border-collapse:separate;border-spacing:8px;font-size:25px;text-align:center}.tbl th{padding:6px 14px 10px;border-radius:12px;background:linear-gradient(#a5f5de,#6fdcc0);color:#0d1a4c;font-weight:700;line-height:1.2;white-space:pre-line}
+.tbl td{padding:4px 14px 8px;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;font-weight:300}
+.tbl .x{position:absolute;right:30px;top:22px;width:54px;height:54px;border-radius:50%;border:1.5px solid #ffffff70;background:#ffffff1f;color:#fff;font-size:26px;cursor:pointer}
+#case.win{--c:#7fe6cb}#case.miss{--c:#ff6a7a}#case.miss video{filter:hue-rotate(160deg) saturate(1.6)}
+/* סיפור, שאלה וארבע תשובות */
+#case .main{position:absolute;left:56px;top:40px;bottom:44px;width:738px;display:flex;flex-direction:column;align-items:flex-start}
+#case .chip{padding:4px 24px 9px;border-radius:12px;border:1.5px solid #6fe9ff;background:#6fe9ff26;color:#bff4ff;font-size:27px;font-weight:700}
+#case .story{margin-top:12px;font-size:30px;line-height:1.28;font-weight:300}#case .story .hot{font-weight:900;color:#6fe9ff}
+#case .main h2{margin-top:12px;font-size:42px;line-height:1.15;font-weight:900}
+.acts{width:100%;margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.acts button{position:relative;height:110px;padding:0 74px 6px 20px;border-radius:14px;border:1.5px solid #6fe9ff70;background:linear-gradient(90deg,#6fe9ff0d,#6fe9ff30);color:#fff;font:300 31px/1.18 Ploni,Arial;text-align:right;cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s,opacity .3s;animation:rise .4s calc(var(--i)*.09s) backwards cubic-bezier(.2,1.4,.4,1)}
+.acts.long button{height:128px;font-size:25px;line-height:1.15}
+.acts button::before{content:'';position:absolute;right:22px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;border:2px solid #6fe9ff;display:grid;place-items:center;font:700 21px/1 Arial;color:#0d1a4c}
+.acts button:not(:disabled):hover{background:#6fe9ff3d;border-color:#d8fbff;box-shadow:0 0 34px #38c8ff77}.acts button:focus-visible{outline:5px solid #fff;outline-offset:4px}.acts button:disabled{cursor:default;opacity:.42}
+.acts .lock{opacity:1!important;border-color:#fff;background:#6fe9ff40;animation:beat2 .35s infinite alternate!important}@keyframes beat2{to{box-shadow:0 0 50px #6fe9ffcc}}.acts .lock::before{background:#6fe9ff}
+.acts .good{opacity:1!important;font-weight:700;border-color:#7fe6cb;background:linear-gradient(#3b8a87,#1c3a5c);box-shadow:0 0 44px #7fe6cb99}.acts .good::before{content:'✓';border-color:#7fe6cb;background:#7fe6cb}
+.acts .bad{opacity:.9!important;border-color:#ff6a7a;background:linear-gradient(#8a3049,#3d1c40)}.acts .bad::before{content:'✕';border-color:#ff6a7a;background:#ff6a7a;font-size:18px}
+.out{flex:1;width:100%;margin-top:16px;padding-top:12px;border-top:2px solid #7fe6cb;display:flex;flex-direction:column;align-items:flex-start;animation:rise .45s backwards}.out h3{font-size:48px;line-height:1.1;font-weight:900;color:#7fe6cb}.out.miss{border-color:#ff6a7a}.out.miss h3{color:#ff8a96}
+#case .main.d1 .story{font-size:27px;line-height:1.24}#case .main.d1 h2{font-size:37px}#case .main.d1 .acts{gap:12px}#case .main.d1 .acts button{height:104px}#case .main.d1 .out p{font-size:27px}
+#case .main.d2 .story{font-size:25px;line-height:1.2;margin-top:8px}#case .main.d2 h2{font-size:34px;margin-top:8px}#case .main.d2 .acts{gap:10px}#case .main.d2 .acts button{height:96px;font-size:24px}#case .main.d2 .out p{font-size:25px}
+#case:has(.tablebtn) .holo{bottom:104px}#cab #case:has(.tablebtn) video{bottom:130px}
+.out p{margin-top:4px;font-size:30px;line-height:1.28;font-weight:300}.out .go{margin-top:auto;padding:12px 38px 18px;font-size:31px}
+#begin{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:52px;padding:30px 80px 40px;visibility:hidden}[data-mode=drive] #begin{visibility:visible}
+#skip{position:absolute;left:50px;bottom:44px;border:1.5px solid #ffffff4d;border-radius:18px;background:linear-gradient(#2a3a7ae0,#0e1a4ae0);color:#fff;font:700 28px Ploni,Arial;padding:12px 32px 16px;cursor:pointer;visibility:hidden}.incar #skip{visibility:visible}
+.hud,#ladder{transition:opacity .4s}.incar .hud,.incar #ladder{opacity:0!important}
+.won{position:absolute;left:0;top:0;z-index:7;font-size:170px;line-height:1;font-weight:900;white-space:nowrap;color:#fff;text-shadow:0 0 50px #7fe6cb,0 8px 0 #1d8f7d,0 18px 40px #050a24aa;pointer-events:none}
+#money.full{animation:full .9s cubic-bezier(.2,1.5,.4,1)}@keyframes full{35%{transform:scale(1.22);background:#1a9c7f;border-color:#c9fff0;box-shadow:0 0 70px #7fe6cb}}
+
+/* כפתורי במאי, לא חלק מהמשחק */
+#director{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:12px;background:#000b;font:14px Arial,sans-serif;z-index:9}
+#director button{font:inherit;color:#fff;background:#ffffff1c;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+#director button.on{background:#fff;color:#000}
+#director[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){#sweep{display:none}}
+</style>
+</head>
+<body>
+<div id="stage" data-mode="drive">
+  <div id="cab">
+    <canvas id="gl" width="1600" height="900"></canvas>
+    <div id="screen"><div id="call"><small>שאלת</small><b>200 ₪</b></div><i id="sweep"></i>
+      <button class="go" id="begin">יוצאים לדרך</button>
+      <section id="quiz"><div id="ask"><b id="chip" style="--i:0"></b><div id="facts" style="--i:1"></div><h2 style="--i:2"></h2></div><div id="answers"></div>
+        <div id="explain" role="status"><p></p><button class="go" id="next">ממשיכים בנסיעה</button></div></section>
+      <div id="story"></div>
+      <section id="case"></section>
+      <div id="ladder"><span>50 ₪</span><span>100 ₪</span><span>200 ₪</span></div></div>
+  </div>
+  <div class="hud" id="bubble" role="status"></div>
+  <div class="hud" id="money">הרווחת<b id="total">0 ₪</b></div>
+  <button id="skip">דילוג</button>
+  <div class="hud" id="logo"><img src="assets/logo-box.png" alt=""><img src="assets/logo-phoenix.png" alt="הפניקס"><img src="assets/logo-smart.png" alt="smart"></div>
+</div>
+<nav id="director">
+  <button data-play="dana">▶ דנה</button><button data-play="noam">▶ נעם</button><button data-play="elinor">▶ אלינור</button><button data-play="legal">▶ הגנה משפטית</button><button data-play="talia">▶ טליה</button><button data-play="roi">▶ רועי</button><button data-play="yarden">▶ ירדן</button><button data-play="shani">▶ שני</button><button data-play="oren">▶ אורן</button><button data-play="shiri">▶ שירי, מראה</button><button data-play="shiri2">▶ שירי, יפו</button>  <button data-go="drive">נסיעה</button><button data-go="announce">הכרזה</button><button data-go="question">זמן שאלה</button><button data-go="win">נכון</button><button data-go="lose">לא נכון</button>
+</nav>
+<script src="assets/plate.js"></script>
+<script src="assets/window.js"></script>
+<script src="assets/city.js"></script>
+<script src="assets/questions.js?v=13"></script>
+<script src="assets/cash.js?v=2"></script>
+<script src="assets/scene-shiri.js?v=2"></script>
+<script>
+/* קליפים מסידאנס: קובץ שנמצא בתיקיית clips בשם הזה נכנס לבד. בלי קובץ, התמונה מונפשת בקוד. */
+/* סרטוני נהג (נשימה, שמחה, אכזבה) לא הופקו; בלעדיהם הנהג הוא התמונה הנושמת. כשיהיו, להחזיר: {idle:'clips/idle.mp4',win:'clips/win.mp4',lose:'clips/lose.mp4'} */
+const CLIPS={};
+const CLIP_FOR={drive:'idle',announce:'idle',story:'idle',question:'idle',suspense:'idle',win:'win',lose:'lose'};
+
+const $=s=>document.querySelector(s), stage=$('#stage');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${k}) translate(-50%,-50%)`}
+addEventListener('resize',fit);fit();
+
+/* ---------- אורות ותנועה ---------- */
+const FS=`precision highp float;
+uniform sampler2D tex,mask,far,mid,near;uniform vec3 off,lamp[10];uniform float keyed;uniform vec2 res;uniform float t,warp,energy,calmDown,blink;uniform vec3 tint;uniform float tintAmt,speed,bob;
+float LAMP(int i){return i==0?.12:i==1?.37:i==2?.62:.86;}
+float hash(float n){return fract(sin(n*91.7)*4375.5);}
+float ell(vec2 p,vec2 c,vec2 r){return length((p-c)/r);}
+vec3 lookup(vec2 p){return texture2D(tex,p/vec2(1400.,788.)).rgb;}
+vec3 eye(vec3 col,vec2 q,vec2 c,vec2 r){
+  float e=ell(q,c,r);if(e>1.||blink<.02)return col;
+  float top=c.y-r.y,lid=top+2.*r.y*blink;
+  if(q.y<lid){vec3 skin=mix(lookup(vec2(q.x,c.y+r.y+5.)),lookup(vec2(q.x,c.y-r.y-1.5)),.3);float line=smoothstep(3.5,0.,lid-q.y);return mix(col,mix(skin,vec3(.2,.08,.06),line*.75),smoothstep(1.,.86,e));}
+  return col;}
+void main(){
+  vec2 p=vec2(gl_FragCoord.x/res.x,1.-gl_FragCoord.y/res.y)*vec2(1400.,788.);
+  vec2 q=p;
+  float keep=1.-smoothstep(318.,340.,p.x);
+  float breath=sin(t*1.55);
+  // נשימה בכתפיים
+  float sh=(1.-smoothstep(.35,1.,ell(p,vec2(95.,500.),vec2(230.,250.))))*keep;
+  q+=warp*sh*vec2(-.8,2.6)*breath;
+  // ראש
+  float hd=(1.-smoothstep(.55,1.,ell(p,vec2(160.,205.),vec2(200.,215.))))*keep;
+  float a=warp*(.019*sin(t*.63)+.010*sin(t*1.37+1.))*(1.+energy);
+  vec2 n=p-vec2(120.,350.);
+  q+=hd*(vec2(n.x*cos(a)-n.y*sin(a),n.x*sin(a)+n.y*cos(a))-n);
+  q.y+=warp*hd*1.6*sin(t*1.55-.4);
+  vec3 c=lookup(q);
+  c=mix(c,eye(eye(c,q,vec2(167.,213.),vec2(20.,14.)),q,vec2(229.,231.),vec2(15.,13.)),warp);
+  // מה שבחוץ: מסכה לתמונה, מפתח ירוק לקליפים
+  float green=c.g-max(c.r,c.b);
+  float outside=mix(texture2D(mask,q/vec2(1400.,788.)).r,smoothstep(.1,.35,green),keyed);
+  c.g=mix(c.g,min(c.g,max(c.r,c.b)),keyed*step(.02,green));
+  // נקודת המגוז מאחורי המושב: מה שמתקרב נע שמאלה וגדל
+  float d=max(p.x<600.?380.-p.x:20.,0.),lu=.4*log(d+80.);
+  float grow=.72+.6*d/380.,py=p.y+bob,v=(400.-(400.-py)/grow)/440.;
+  vec3 city=texture2D(far,vec2(lu*.8-off.x,1.-(p.y+bob*.4-40.)/400.)).rgb;
+  vec4 m=texture2D(mid,vec2(lu*1.55-off.y,1.-v));city=city*(1.-m.a)+m.rgb*1.25;
+  float blur=.004+.012*speed;vec4 nr=vec4(0.);
+  for(int i=0;i<7;i++)nr+=texture2D(near,vec2(lu*1.4-off.z+(float(i)-3.)*blur*.5,1.-v));
+  nr/=7.;city=city*(1.-nr.a)+nr.rgb*1.2;
+  city+=vec3(.05,.07,.2)+vec3(.16,.05,.16)*smoothstep(250.,410.,p.y);
+  c=mix(c,city,outside);
+  // לוח המנורות: כל ריבוע מקבל צבע משלו מהקוד, ומאיר מעט את הסביבה
+  vec3 mk=texture2D(mask,q/vec2(1400.,788.)).rgb,L=vec3(0.),amb=vec3(0.),halo2=vec3(0.);
+  float on=mk.g*smoothstep(.12,.32,c.b-c.r*.5),id=floor(mk.b*255./20.+.5)-1.;
+  for(int i=0;i<10;i++){float k=float(i),row=step(5.,k),cl=k-5.*row;
+    if(abs(k-id)<.5)L=lamp[i];
+    vec2 ctr=vec2(mix(290.,1005.,cl/4.)+row*mix(38.,-18.,cl/4.),mix(8.,62.,row));float ds=length(p-ctr);
+    amb+=lamp[i]*exp(-ds/210.);halo2+=lamp[i]*exp(-ds/62.);}
+  float hot=max(L.r,max(L.g,L.b));
+  float form=smoothstep(.05,1.,c.g);
+  c=mix(c,vec3(.018,.024,.06)*(1.+form)+L*(.62+.5*form)+vec3(.13)*hot*hot*form*form,on);
+  // מסגרת הניאון
+  // ארבע הצלעות נמדדו מהתמונה (הן מעט נטויות). הקו עצמו נצבע לפי הפיקסלים הבהירים של הניאון
+  float xl=388.-(p.y-240.)*.044,xr=1352.+(p.y-290.)*.008,yt=170.-(p.x-510.)*.0055,yb=617.-(p.x-510.)*.001;
+  vec2 bc=vec2(xl+xr,yt+yb)*.5;vec2 dd=abs(p-bc)-vec2(xr-xl,yb-yt)*.5+70.;
+  float sd=length(max(dd,0.))+min(max(dd.x,dd.y),0.)-70.;
+  float wide=exp(-abs(sd)*.06),halo=exp(-abs(sd)*.022),wire=smoothstep(.4,.8,c.g)*smoothstep(12.,6.,abs(sd));
+  float rim=wire+.3*exp(-abs(sd)*.16);
+  float run=.5+.5*sin(atan(p.y-bc.y,p.x-bc.x)*3.-t*(1.2+energy*5.));
+  c=mix(c,tint*max(c.r,max(c.g,c.b)),min(1.,wide*1.6)*tintAmt);
+  c+=vec3(.5)*wire*energy*tintAmt;
+  // עוצמת האור על הנהג: 1 = מלא
+  float onDriver=mix(.75,1.,smoothstep(330.,352.,p.x));
+  c+=onDriver*(c*.42*amb+.055*halo2)*(1.-on)*(1.-outside)*mix(1.,.3,step(sd,0.));
+  c+=mix(vec3(.05,.55,1.),tint,tintAmt)*(rim*(.16+.4*energy)*run+halo*(.04+.2*energy*tintAmt));
+  // האור של הפנסים והשלטים נכנס פנימה ונע מהחלון החוצה
+  float inside=1.-max(outside,on),D=p.x<350.?(350.-p.x)*2.6:(p.x-350.)*.95;
+  for(int i=0;i<4;i++){
+    float ph=fract(off.z+LAMP(i)-.68);
+    vec3 lc=i==0?vec3(1.,.72,.38):i==1?vec3(1.,.3,.75):i==2?vec3(1.,.72,.38):vec3(.25,.95,1.);
+    float band=exp(-pow((D+p.y*.25-ph*1900.+150.)/(150.+D*.12),2.));
+    c+=onDriver*(c*.4+.025)*lc*band*inside*mix(1.,.16,step(sd,0.))*(1.-.45*calmDown);}
+  c*=1.-.1*calmDown*step(0.,sd);
+  gl_FragColor=vec4(c,1.);}`;
+const cv=$('#gl'),gl=cv.getContext('webgl',{antialias:false});
+let U={},tex;
+function initGL(){
+  const sh=(ty,src)=>{const s=gl.createShader(ty);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s};
+  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(pr,0,'a');const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+  for(const n of['res','t','warp','energy','calmDown','blink','tint','tintAmt','speed','bob','off','keyed','tex','mask','far','mid','near'])U[n]=gl.getUniformLocation(pr,n);U.lamp=gl.getUniformLocation(pr,'lamp');
+  const city=makeCity(WINDOW_POLYS,LAMP_POLYS);
+  ['mask','far','mid','near'].forEach((n,i)=>{const rep=n!=='mask';gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,rep);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,city[n]);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,rep?gl.REPEAT:gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.uniform1i(U[n],1+i)});
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(U.tex,0);
+  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const[k,v]of[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+}
+const upload=src=>gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,src);
+
+/* ---------- קליפים ---------- */
+const vids={};let current=null,plate=null,overlay=false;
+for(const[k,src]of Object.entries(CLIPS)){const v=document.createElement('video');Object.assign(v,{muted:true,playsInline:true,preload:'auto',loop:k==='idle',src});
+  v.oncanplaythrough=()=>{if(!vids[k]){vids[k]=v;pick()}};if(k!=='idle')v.onended=()=>use(vids.idle||null);$('#cab').insertBefore(v,$('#screen'))}
+function use(v){if(v===current)return;if(current)current.style.opacity=0;const old=current;current=v;
+  if(v){v.currentTime=0;v.play().catch(()=>{});if(overlay)v.style.opacity=1}else if(plate)upload(plate);if(old)old.pause()}
+function pick(){use(vids[CLIP_FOR[mode]]||vids.idle||null)}
+
+/* ---------- מצבים ---------- */
+/* ---------- לוח המנורות ----------
+   10 מנורות: 5 טורים, 2 שורות. טור 0 הוא ליד הנהג. */
+const YELLOW=[1,.76,.1],RED=[1,.08,.12],BLUE=[.08,.55,1];
+const PARTY=[[1,.12,.55],[1,.72,.08],[.12,1,.5],[.1,.75,1],[.62,.25,1],[1,.4,.08]];
+const dim=(c,k)=>c.map(v=>v*k),lampNow=new Float32Array(30);
+let modeAt=0;
+const PATTERN={
+  drive:()=>dim(BLUE,.8),
+  question:()=>dim(BLUE,.38),
+  story:()=>dim(BLUE,.3),
+  // נעילת תשובה: פעימה כחולה שמתקרבת למרכז
+  suspense:(t,col)=>dim(BLUE,.2+.8*Math.max(0,Math.sin(t*9-Math.abs(col-2)*-1.1))),
+  // טור שלם נדלק, מתקדם מימין אל הנהג, והקודם דועך
+  announce:(t,col)=>{if(calm||t>2.62)return YELLOW;const head=4-Math.floor(t/.15)%6;return col===head?YELLOW:dim(YELLOW,.07)},
+  // כל מנורה בצבע אחר, והצבעים מתחלפים
+  win:(t,col,row)=>PARTY[(Math.floor(t/.36+col*.2)+col*2+row*3)%PARTY.length],
+  // אדום לסירוגין, כמו לוח שחמט שמתהפך
+  lose:(t,col,row)=>(Math.floor(t/.38)+col+row)%2?dim(RED,.1):RED};
+function lamps(t,dt){
+  const since=calm?0:Math.max(0,t-modeAt);
+  for(let i=0;i<10;i++){const c=PATTERN[mode](since,i%5,i<5?0:1);
+    for(let j=0;j<3;j++){const k=i*3+j,up=c[j]>lampNow[k];lampNow[k]+=(c[j]-lampNow[k])*(calm?1:1-Math.exp(-dt*(up?38:9)))}}
+  return lampNow}
+
+const LOOK={
+  drive:   {speed:1,energy:0, calmDown:0,tintAmt:0,tint:[1,.75,.2]},
+  announce:{speed:1.5,energy:1, calmDown:0,tintAmt:1,tint:[1,.76,.1]},
+  story:   {speed:.8,energy:0,calmDown:1,tintAmt:0,tint:[1,.75,.2]},
+  suspense:{speed:.15,energy:.5,calmDown:1,tintAmt:0,tint:[1,.75,.2]},
+  question:{speed:0.32,energy:.1,calmDown:1,tintAmt:0,tint:[1,.75,.2]},
+  win:     {speed:2.4,energy:1, calmDown:0,tintAmt:1,tint:PARTY[2]},
+  lose:    {speed:0.1,energy:.3,calmDown:1,tintAmt:.9,tint:[1,.2,.28]}};
+const now={speed:1,energy:0,calmDown:0,tintAmt:0,tint:[1,.75,.2]};
+let mode='drive';
+function go(m){mode=m;modeAt=performance.now()/1000;stage.dataset.mode=m;
+  [...$('#ladder').children].forEach(x=>x.classList.toggle('on',m!=='drive'&&parseInt(x.textContent)===level));
+  document.querySelectorAll('#director [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===m));pick()}
+function say(text){const b=$('#bubble');if(text){b.textContent=text;b.classList.toggle('long',text.length>46)}b.classList.toggle('show',!!text)}
+
+/* ---------- מצלמה: כניסה אל המסך ובחזרה ---------- */
+const cam={k:0,from:0,to:0,at:0,ms:1};
+function camera(to,ms){Object.assign(cam,{from:cam.k,to,at:performance.now(),ms:calm?1:ms});stage.classList.toggle('incar',to>0)}
+function camNow(ms){const u=Math.min(1,Math.max(0,(ms-cam.at)/cam.ms)),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;return cam.k=cam.from+(cam.to-cam.from)*e}
+
+/* ---------- מהלך התרחיש ---------- */
+let level=200,turn=0,run=0,money=0,skipStory=null,stopCash=null;
+/* חלוקה לפרקים כמו בתסריט: ?part=1 עד ?part=4 מריץ רק את השאלות של אותו פרק.
+   ?only=case : רק שאלות הלקוחות, לצפייה ובדיקה */
+/* ?q=dana : שאלה אחת בלבד, מתחילה מעצמה (כך היא מוטמעת בשקף של הלומדה) */
+const ARG=new URLSearchParams(location.search),LIST=(ARG.get('list')||'').split(',').filter(k=>QUESTIONS[k]),   // ?list=shiri2,dana : רצף שאלות לפי בחירה, מתחיל מעצמו
+  PART=LIST.length?LIST:PARTS[ARG.get('part')]||(QUESTIONS[ARG.get('q')]&&[ARG.get('q')]);
+if(PART)ORDER=PART;else if(ARG.get('only')==='case')ORDER=ORDER.filter(k=>!QUESTIONS[k].clip);
+/* הכסף ממשיך מפרק לפרק: בתוך סטוריליין דרך המשתנה money של הלומדה, ובלי סטוריליין נשמר בדפדפן */
+const SL=(()=>{try{return parent!==window&&parent.GetPlayer?parent.GetPlayer():null}catch(e){return null}})();
+const bank={get(){try{if(SL)return+SL.GetVar('money')||0}catch(e){}return PART?+localStorage.getItem('taxi-money')||0:0},
+  set(n){try{if(SL)SL.SetVar('money',n)}catch(e){}if(PART)try{localStorage.setItem('taxi-money',n)}catch(e){}},
+  done(){try{if(SL)SL.SetVar('taxiDone',true)}catch(e){}try{parent!==window&&parent.taxiDone&&parent.taxiDone()}catch(e){}}};
+if(ARG.has('reset'))try{localStorage.removeItem('taxi-money')}catch(e){}
+if(ARG.has('q')||LIST.length){document.getElementById('begin').style.display='none';setTimeout(()=>start(ORDER[0]),700)}
+money=bank.get();document.getElementById('total').textContent=money+' ₪';
+const results={};   // שאלה → באיזה ניסיון נענתה נכון (0 = לא נענתה). לציון, בנפרד מהכסף
+const paid=new Set();   // כל שאלה מזכה בכסף פעם אחת בלבד
+const STOP={};
+function clear(){run++;camera(0,400);say('');skipStory=null;$('#quiz').classList.remove('on');$('#explain').classList.remove('on');$('#case').className='';$('#case').replaceChildren();$('#story').className='';$('#story').innerHTML='';if(stopCash)stopCash()}
+async function play(id){
+  clear();const me=run,Q=QUESTIONS[id];level=Q.value;$('#call b').textContent=level+' ₪';
+  const wait=ms=>new Promise((ok,no)=>setTimeout(()=>me===run?ok():no(STOP),ms));
+  try{
+    // 1. הכרזה: שלושה גלים צהובים, ואז כל המנורות יחד
+    go('announce');say(Q.announce);await wait(3300);
+    // 2. נכנסים למסך ורואים את הסיפור
+    say('');go('story');const S=$('#story');S.innerHTML=SCENES[id]||'';camera(1,1000);S.className='play';
+    const v=await clipOf(Q.clip);if(me!==run)return;
+    if(v){v.className='film';S.replaceChildren(v);lines(S,v,Q.lines||[]);v.muted=false;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}   // עם קול; אם הדפדפן חוסם, בלי
+    await Promise.race([v?Promise.race([new Promise(r=>{v.onended=r}).then(()=>wait(Q.hold||0)),wait(20000)]):wait(6500),new Promise(r=>{skipStory=r})]);
+    if(me!==run)return;skipStory=null;if(v){v.pause();   // הסרטון מתחלף בתמונת הסיום שלו; סרטון מוקטן רוטט כשהמונית נושמת
+      const end=new Image();end.src=Q.clip.replace('.mp4','-end.jpg');end.alt=Q.story.join(' ');
+      if(await end.decode().then(()=>true,()=>false)){if(me!==run)return;end.className='film';v.replaceWith(end);void end.offsetWidth}}
+    // 3. חוזרים למונית, הסיפור נשאר כתמונה קטנה ליד השאלה
+    S.className='mini';camera(0,900);await wait(650);ask(Q);go('question');   // התשובות מגיבות מהרגע שהן מופיעות (בלי השהיה שבה לחיצה לא נקלטת)
+    // 4. תשובה, עד שני ניסיונות
+    for(let tries=1;;tries++){
+      const b=await new Promise(r=>{$('#answers').onclick=e=>{const x=e.target.closest('button');if(x&&!x.disabled)r(x)}});
+      if(me!==run)return;$('#answers').onclick=null;
+      const all=[...$('#answers').children],free=all.filter(x=>!x.disabled),right=all[Q.correct];all.forEach(x=>x.disabled=true);
+      say('');all.forEach(x=>x.classList.remove('in'));b.classList.add('lock');go('suspense');await wait(1300);b.classList.remove('lock');
+      if(b===right){results[id]=tries;b.classList.add('good');go('win');say(Q.win);if(!paid.has(id)){paid.add(id);pay(b,Q.value)}await wait(3300);explain(Q,'נכון');break}
+      b.classList.add('bad');go('lose');
+      if(tries===1){say(Q.hint);await wait(2300);go('question');free.filter(x=>x!==b).forEach(x=>x.disabled=false);continue}
+      results[id]=0;say(Q.lose);await wait(1300);right.classList.add('good');await wait(1500);explain(Q,'לא נכון',true);break}
+    await wait(900);go('question');
+  }catch(e){if(e!==STOP)throw e}}
+const missing=new Set();
+function clipOf(src){return new Promise(ok=>{if(!src||missing.has(src))return ok(null);const v=document.createElement('video');Object.assign(v,{muted:true,playsInline:true,preload:'auto',src});
+  const no=()=>{missing.add(src);ok(null)};v.oncanplay=()=>ok(v);v.onerror=no;setTimeout(()=>ok(null),2500)})}
+function lines(S,v,list){   // הקלדה לפי זמן הסרטון. האותיות כבר במקומן, כך ששום שורה לא קופצת
+  const box=Object.assign(document.createElement('div'),{id:'tell'});S.append(box);
+  const rows=list.map(l=>{const p=document.createElement('p');p.setAttribute('aria-label',l.text);p.className=l.style||'';
+    l.text.split(' ').forEach((t,n)=>{if(n)p.append(' ');const w=document.createElement('w');w.ariaHidden='true';w.append(...[...t].map(c=>Object.assign(document.createElement('i'),{textContent:c})));p.append(w)});
+    box.append(p);return{l,ch:[...p.querySelectorAll('i')]}});
+  (function tick(){if(!box.isConnected)return;const t=v.currentTime;let last=null;
+    rows.forEach(({l,ch})=>{const n=t<l.from?0:calm?ch.length:Math.floor((t-l.from)/.034)+1;ch.forEach((c,x)=>{c.classList.toggle('on',x<n);c.classList.remove('now')});
+      if(n>0)last=ch[Math.min(n,ch.length)-1];});
+    if(last&&!v.ended)last.classList.add('now');requestAnimationFrame(tick)})()}
+function ask(Q){$('#chip').textContent=`שאלת ${Q.value} ₪`;$('#facts').replaceChildren(...Q.story.map(f=>Object.assign(document.createElement('span'),{textContent:f})));$('#facts').className=Q.story.join('').length>100?'long':'';$('#ask h2').textContent=Q.question;
+  $('#answers').replaceChildren(...Q.answers.map((a,i)=>{const b=Object.assign(document.createElement('button'),{textContent:a,className:'in'});b.onanimationend=()=>b.classList.remove('in');b.style.setProperty('--i',i+3);return b}));$('#answers').classList.remove('away');$('#quiz').classList.add('on')}
+function explain(Q,title,miss){$('#explain').classList.toggle('miss',!!miss);const p=$('#explain p');p.textContent=miss?Q.missExplain:Q.explain;p.prepend(Object.assign(document.createElement('b'),{textContent:title}));$('#explain').classList.add('on');$('#answers').classList.add('away');$('#next').focus({preventScroll:true})}
+function pay(from,sum,note){
+  const o=stage.getBoundingClientRect(),k=o.width/1920,at=el=>{const a=el.getBoundingClientRect();return[(a.left+a.width/2-o.left)/k,(a.top+a.height/2-o.top)/k]};
+  const [x,y]=at(from),box=$('#money'),[tx,ty]=at(box),start=money,show=n=>$('#total').textContent=n+' ₪';money+=sum;bank.set(money);
+  const finish=()=>{if(!stopCash)return;stopCash=null;clearTimeout(late);halt();won.remove();show(money)};   // תמיד מסתיים בסכום המדויק
+  if(calm){show(money);return}
+  const won=Object.assign(document.createElement('b'),{className:'won',textContent:`+ ${sum} ₪`});stage.append(won);
+  const w=won.offsetWidth/2,h=won.offsetHeight/2,to=(X,Y,z)=>`translate(${X-w}px,${Y-h}px) scale(${z})`;
+  won.animate([{transform:to(x,y,.2),opacity:0},{transform:to(1192,470,1.18),opacity:1,offset:.12,easing:'ease-out'},{transform:to(1192,470,1),offset:.2},{transform:to(1192,455,1.04),opacity:1,offset:.68,easing:'cubic-bezier(.6,0,.9,.5)'},{transform:to(tx,ty,.16),opacity:.9}],{duration:2350,fill:'both'}).onfinish=()=>{won.remove();
+    box.classList.remove('full');void box.offsetWidth;box.classList.add('full')};
+  const halt=cashBurst({stage,x,y,tx,ty,sum:note||sum,onEnd:finish,onHit:part=>{show(part<1?Math.round((start+sum*part)/5)*5:money);
+    box.animate([{boxShadow:'0 0 40px #7fe6cb',borderColor:'#c9fff0'},{boxShadow:'0 0 0 #7fe6cb00'}],220)}});
+  const late=setTimeout(finish,4500);stopCash=finish}
+[1,2,3].forEach(i=>{new Image().src=`assets/shiri/${i}.jpg`});   // טעינה מראש
+const preloadNext=()=>{if(!QUESTIONS[ORDER[turn]])return;const c=QUESTIONS[ORDER[turn]].clip;if(!c)return;fetch(c).catch(()=>{});new Image().src=c.replace('.mp4','-end.jpg')};   // רק השאלה הבאה
+const start=id=>QUESTIONS[id].clip?play(id):openCase(id);
+$('#begin').onclick=()=>start(ORDER[turn]);
+/* בין שאלה לשאלה: נסיעה קצרה, והשאלה הבאה עולה מעצמה. אחרי האחרונה חוזרים להתחלה */
+let ride=0;$('#next').onclick=()=>{
+  /* בתוך הלומדה, בשאלה האחרונה: לא חוזרים לנסיעה (זה נראה כמו קפיצה), רק מודיעים ללומדה להמשיך */
+  if(PART&&turn===ORDER.length-1&&parent!==window){turn=ORDER.length;$('#next').disabled=true;bank.done();return}
+  clear();if(PART&&turn===ORDER.length-1){turn=ORDER.length;bank.done();go('drive');$('#begin').style.display='none';return}turn=(turn+1)%ORDER.length;$('#begin').textContent='יוצאים לדרך';go('drive');preloadNext();const me=++ride;if(turn)$('#begin').style.display='none',setTimeout(()=>{$('#begin').style.display='';if(me===ride&&document.body.querySelector('[data-mode=drive]'))start(ORDER[turn])},1800)};
+$('#begin').addEventListener('click',()=>ride++);
+document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{turn=ORDER.indexOf(b.dataset.play);paid.delete(b.dataset.play);start(b.dataset.play)});preloadNext();
+$('#skip').onclick=()=>skipStory&&skipStory();
+$('#director').addEventListener('click',e=>{if(e.target.dataset.go){clear();go(e.target.dataset.go)}});
+if(new URLSearchParams(location.search).has('clean'))$('#director').hidden=true;
+
+let lastMove='',travel=0,last=0,nextBlink=2,blinkAt=-9;
+function frame(ms){
+  const t=calm?0:ms/1000,dt=Math.min(.1,(ms-last)/1000);last=ms;const L=LOOK[mode],e=1-Math.exp(-dt*7);
+  for(const k of['energy','calmDown','tintAmt'])now[k]+=(L[k]-now[k])*e;
+  now.speed+=(L.speed-now.speed)*(1-Math.exp(-dt*1.8));if(!calm)travel+=now.speed*dt;
+  const tint=mode==='win'?PARTY[Math.floor(t/.68)%PARTY.length]:L.tint;now.tint=now.tint.map((v,i)=>v+(tint[i]-v)*e);
+  if(t>nextBlink){blinkAt=t;nextBlink=t+2.4+Math.random()*3}
+  const b=(t-blinkAt)/.2,blink=b>=0&&b<1?Math.sin(b*Math.PI):0;
+  if(current&&!overlay&&current.readyState>1){try{upload(current)}catch(err){overlay=true;upload(plate);current.style.opacity=1}}
+  gl.uniform2f(U.res,cv.width,cv.height);gl.uniform1f(U.t,t%3600);gl.uniform1f(U.warp,current?0:1);gl.uniform1f(U.blink,blink);
+  gl.uniform1f(U.energy,now.energy);gl.uniform1f(U.calmDown,now.calmDown);gl.uniform1f(U.tintAmt,now.tintAmt);gl.uniform3fv(U.tint,now.tint);
+  gl.uniform1f(U.speed,now.speed);gl.uniform1f(U.keyed,current?1:0);gl.uniform3f(U.off,travel*.006%1,travel*.045%1,travel*.24%1);gl.uniform3fv(U.lamp,lamps(t,dt));
+  gl.uniform1f(U.bob,(Math.sin(t*2.3)*2.6+Math.sin(t*5.1)*1.1)*Math.min(1.5,now.speed));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  // פנים המונית יציב לגמרי, כדי שהתיבות לא ירעדו. הטלטול של הנסיעה הוא בנוף שבחלון (bob)
+  const k=camNow(performance.now()),z=1+.46*k,move=k?`translate(${-232*z*k}px,${z*k}px) scale(${z})`:'none';
+  if(move!==lastMove)$('#cab').style.transform=lastMove=move;
+  requestAnimationFrame(frame)}
+const im=new Image();im.onload=()=>{plate=im;
+  if(!gl){$('#cab').style.background=`url(${PLATE}) center/100% 100%`;go('drive');return}
+  initGL();upload(im);go('drive');requestAnimationFrame(frame)};im.src=PLATE;
+</script>
+<script src="assets/case.js?v=11"></script>
+<script src="assets/sound.js?v=2"></script>
+</body>
+</html>

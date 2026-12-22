@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>נסיעה</title>
+<!-- המעברון: סרטון הנסיעה של הלומדה (שקף 2.1), בלי כותרת הפרק, ואחריו המשחק מתחיל -->
+<style>
+@font-face{font-family:Ploni;src:url(fonts/ploni-bold.woff) format('woff');font-weight:700}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%;background:#050a24;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;font-family:Ploni,Arial,sans-serif;color:#fff}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#money{position:absolute;top:30px;left:50px;width:325px;height:64px;border-radius:18px;border:1.5px solid #ffffff2e;background:linear-gradient(#1c2a6ee0,#101a52e6);display:flex;align-items:center;justify-content:center;gap:14px;font-size:28px;font-weight:700}
+#logo{position:absolute;right:30px;top:14px;width:188px;height:112px}#logo img{position:absolute;left:0;top:0;width:188px;height:112px}#logo img:nth-child(2){left:31px;top:15px;width:126px;height:46px}#logo img:nth-child(3){left:74px;top:59px;width:79px;height:22px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <video src="../lomda/story_content/video_5XKY11WZclt_9_160_1920x1080.mp4" autoplay muted loop playsinline></video>
+  <div id="money">הרווחת <span>0 ₪</span></div>
+  <div id="logo"><img src="img/logo-box.png" alt=""><img src="img/logo-phoenix.png" alt="הפניקס"><img src="img/logo-smart.png" alt="smart"></div>
+</div>
+<audio src="../lomda/story_content/6qP7EMIfZST_44100_160_0.mp3" preload="auto"></audio>
+<script>
+const $=s=>document.querySelector(s);
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),s=$('#stage');s.style.transform=`scale(${k})`;s.style.left=(innerWidth-1920*k)/2+'px';s.style.top=(innerHeight-1080*k)/2+'px'}
+addEventListener('resize',fit);fit();
+let off=false;try{off=localStorage.getItem('taxi-muted')==='1'}catch(e){}
+if(!off)$('audio').play().catch(()=>{});
+/* אורך הנסיעה כמו בלומדה; הסרטון ממשיך להתנגן עד שהמשחק נטען */
+setTimeout(()=>{try{parent.taxiDone()}catch(e){}},5200);
+</script>
+</body>
+</html>

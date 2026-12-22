@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מה הוא ביטוח הפניקס זהיר?</title>
+<!-- סקיצה לשקף 2.3 של הלומדה. המלל הוא המלל המאושר של השקף, מילה במילה. העיצוב, הסידור והאיורים חדשים. -->
+<style>
+@font-face{font-family:Ploni;src:url(fonts/ploni-light.woff) format('woff');font-weight:300}
+@font-face{font-family:Ploni;src:url(fonts/ploni-bold.woff) format('woff');font-weight:700}
+@font-face{font-family:Ploni;src:url(fonts/ploni-black.woff) format('woff');font-weight:900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050a24;overflow:hidden}
+body{font-family:Ploni,Arial,sans-serif;color:#fff}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:url(img/screen-bg.png) center/cover}
+:root{--r:124px;--l:270px;--c:#4fd8ff;--ok:#3fe0b4;--no:#ff4d63}
+
+/* פס עליון כמו בלומדה */
+.hud{position:absolute;top:30px;height:92px;border-radius:24px;border:1.5px solid #ffffff2e;background:linear-gradient(#1c2a6ee0,#101a52e6);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+#money{left:72px;width:480px;gap:14px}
+#ladder{left:50%;width:675px;margin-left:-337px;gap:110px;color:#ffffff99}
+.ic{position:absolute;top:34px;width:84px;height:84px;border-radius:22px;border:1.5px solid #ffffff2e;background:#16226ae6;display:grid;place-items:center}
+.ic svg{width:40px;height:40px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#home{right:395px}#sound{right:283px}
+#logo{position:absolute;right:56px;top:20px;width:188px;height:112px}#logo img{position:absolute;left:0;top:0;width:188px;height:112px}#logo img:nth-child(2){left:31px;top:15px;width:126px;height:46px}#logo img:nth-child(3){left:74px;top:59px;width:79px;height:22px}
+#prev{position:absolute;right:56px;bottom:56px;width:86px;height:86px;border-radius:22px;border:1.5px solid #ffffff40;background:#16226ae6;color:#fff;font-size:40px;cursor:pointer}
+
+/* כותרת ומשפט פתיחה (שתי שורות, כמו בלומדה) */
+#title{position:absolute;right:var(--r);top:288px;font-size:52px;line-height:1;font-weight:900}
+#lead{position:absolute;right:var(--r);left:var(--l);top:352px;font-size:27px;line-height:1.32;font-weight:300;color:#d9ecff;white-space:pre-line}
+
+/* שורת הלשוניות */
+#tabs{position:absolute;right:var(--r);top:440px;display:flex;gap:16px}
+.tab{position:relative;min-width:300px;white-space:nowrap;height:74px;border-radius:22px;border:1.5px solid #ffffff38;background:linear-gradient(90deg,#ffffff10,#ffffff24);color:#fff;font:700 32px Ploni,Arial;text-align:right;padding:0 28px 5px 72px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
+.tab::after{content:'';position:absolute;left:24px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;border:2px solid #ffffffaa;display:grid;place-items:center;font:900 18px/1 Arial}
+.tab:hover{background:#ffffff33}
+.tab:focus-visible{outline:5px solid #fff;outline-offset:4px}
+.tab.now{background:#fde5d4;color:#0e1a4e;border-color:#fde5d4;box-shadow:0 0 36px #fde5d455}
+.tab.now::after{border-color:#0e1a4e}
+.tab.seen::after{content:'✓';background:#0e1a4e;border-color:#0e1a4e;color:#7fe6cb}
+
+/* שתי עמודות באותו גובה: כרטיס מימין, תצוגה משמאל */
+#card,#scene{position:absolute;top:532px;height:358px;border-radius:26px}
+#scene{left:var(--l);width:636px;overflow:hidden;border:1.5px solid #6fe9ff55;background:radial-gradient(90% 80% at 50% 60%,#123a9a,#060d3a 75%);box-shadow:0 0 50px #2a8cff33}
+#card{right:var(--r);width:858px;padding:28px 42px 22px;border:1.5px solid #ffffff2e;background:linear-gradient(160deg,#1d2c86e6,#0c1650f0);box-shadow:inset 0 1px 0 #ffffff22,0 20px 40px #02061f55;overflow:hidden}
+
+/* כניסה בפייד */
+.in{opacity:0;animation:in .6s ease forwards;animation-delay:var(--d,0s)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* כרטיס */
+#card h2{font-size:38px;line-height:1;font-weight:900;display:flex;align-items:center;gap:16px}
+#card h2::before{content:'';width:10px;height:36px;border-radius:6px;background:var(--c)}
+#card p{margin-top:16px;font-size:30px;line-height:1.34;font-weight:300}
+#card p.long{font-size:25px;line-height:1.36}
+#card .hot{font-weight:700;color:var(--c)}
+#card .rows{margin-top:18px;display:flex;flex-direction:column;gap:12px}
+#card .rows div{display:flex;align-items:center;gap:18px;font-size:30px;font-weight:300}
+#card .rows div::before{content:'✓';flex:none;width:40px;height:40px;border-radius:50%;background:var(--ok);color:#0d1a4c;display:grid;place-items:center;font:900 22px/1 Arial}
+#card .big{flex:1;font-size:48px;line-height:1.2;font-weight:900;text-wrap:balance}
+#card .who{margin-top:6px;display:flex;align-items:center;gap:24px}
+#card:has(.who){overflow:visible}
+#card .who img,#card .who video{flex:none;width:380px;height:380px;margin:-70px -30px -60px 0;filter:drop-shadow(0 14px 24px #02061faa)}
+#card .who video{animation:float 4s ease-in-out 5.5s infinite}
+#card .who img.still{animation:float 4s ease-in-out .5s infinite}
+#card .who img.still.popin{animation:pop .8s cubic-bezier(.2,1.5,.4,1) .2s backwards,float 4s ease-in-out 1.2s infinite}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-6deg)}to{opacity:1;transform:none}}
+@keyframes float{50%{translate:0 -8px}}
+#card .sub{margin-top:14px;padding-top:12px;border-top:1.5px solid #ffffff1f;font-size:26px;font-weight:700;color:#cfe6ff}
+#card .defs{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+#card .defs div{padding:6px 16px 8px;border-radius:14px;background:#ffffff12;border:1.5px solid #ffffff26}
+#card .defs b{display:block;font-size:24px;color:var(--c)}#card .defs span{font-size:22px;font-weight:300}
+#card .start{height:100%;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center}
+#card .start svg{width:70px;height:70px;fill:none;stroke:#6fe9ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:up 1.6s ease-in-out infinite}
+#card .start span{font-size:34px;font-weight:700}
+@keyframes up{50%{transform:translateY(-12px)}}
+
+/* התצוגה משמאל: שלוש תצוגות, אחת לכל לשונית */
+.view{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}
+.view.on{opacity:1;visibility:visible}
+.note{position:absolute;left:18px;right:18px;bottom:16px;padding:10px 18px 12px;border-radius:16px;background:#2a0b2ee8;border:1.5px solid #ff4d6399;font-size:21px;line-height:1.3;display:flex;gap:12px;align-items:flex-start}
+.note::before{content:'✕';flex:none;width:30px;height:30px;margin-top:1px;border-radius:50%;background:var(--no);display:grid;place-items:center;font:900 16px/1 Arial}
+
+/* באיזה רכב: הולוגרמה מסתובבת */
+#v-car video{position:absolute;left:50%;top:6px;width:560px;margin-left:-280px;mix-blend-mode:screen}
+#v-car .base{position:absolute;left:50%;top:218px;width:440px;height:96px;margin-left:-220px;border-radius:50%;border:2px solid #6fe9ff88;box-shadow:0 0 40px #38c8ff88,inset 0 0 30px #38c8ff66;animation:ring 3s ease-in-out infinite}
+@keyframes ring{50%{box-shadow:0 0 60px #38c8ffbb,inset 0 0 40px #38c8ff99}}
+
+/* מי יכול להיות מבוטח: שני צירים, גיל וּותק */
+#v-who{padding:22px 32px}
+.remember{font-size:24px;font-weight:900;margin-bottom:8px}
+.axis{position:relative;margin-bottom:14px}
+.axis h4{font-size:20px;font-weight:700;color:#cfe6ff;margin-bottom:6px}
+.bar{display:flex;height:90px;border-radius:16px;overflow:hidden;border:1.5px solid #ffffff30}
+.bar div{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 18px;opacity:0}
+.view.on .bar div{animation:in .5s calc(var(--i)*.15s + .2s) forwards}
+.bar b{font-size:26px}.bar span{font-size:20px;line-height:1.2;font-weight:300;color:#e6f2ff}
+.bar .a{background:#ff9a4d2e}.bar .a b{color:#ffc79a}.bar .b{background:#4fd8ff24;border-right:1.5px solid #ffffff30}.bar .b b{color:#8ae8ff}
+
+/* העבר הביטוחי: מדרגות */
+#v-hist{padding:20px 40px 0}
+#v-hist h4{font-size:22px;font-weight:700;color:#cfe6ff;text-align:center}
+.stair{display:flex;align-items:flex-end;gap:22px;height:122px;margin-top:8px}
+.stair div{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:16px 16px 6px 6px;border:1.5px solid #6fe9ff88;background:linear-gradient(#4fd8ff55,#4fd8ff12);height:calc(44px + var(--n)*39px);transform-origin:bottom}
+.view.on .stair div{animation:grow .7s calc(var(--i)*.18s + .2s) backwards cubic-bezier(.2,1.3,.4,1)}
+@keyframes grow{from{transform:scaleY(0)}}
+.stair b{font-size:36px;line-height:1;font-weight:900}
+.yrs{display:flex;gap:22px;margin-top:8px}
+.yrs span{flex:1;text-align:center;font-size:22px;font-weight:700}
+#v-hist .foot{margin-top:4px;text-align:center;font-size:20px;color:#9fb8e6}
+/* כפתור ההמשך מופיע רק אחרי ששלוש הלשוניות נפתחו, כמו בלומדה */
+#go{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:14px 46px 18px;border:0;border-radius:40px;background:linear-gradient(#ff8a5c,#f0603a);color:#fff;font:700 32px Ploni,Arial;box-shadow:0 10px 30px #f0603a66;cursor:pointer;display:none}
+#go.show{display:block;animation:nextin .5s cubic-bezier(.2,1.8,.4,1)}
+#go:hover{background:linear-gradient(#ff9a70,#f2704c)}#go:focus-visible{outline:5px solid #fff;outline-offset:4px}
+@keyframes nextin{from{opacity:0;transform:translateX(-50%) scale(.5)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.in{opacity:1}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hud" id="money">הרווחת <span>0 ₪</span></div>
+  <div class="hud" id="ladder"><span>200 ₪</span><span>100 ₪</span><span>50 ₪</span></div>
+  <div class="ic" id="home" aria-label="בית"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></div>
+  <div class="ic" id="sound" aria-label="קול"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg></div>
+  <div id="logo"><img src="img/logo-box.png" alt=""><img src="img/logo-phoenix.png" alt="הפניקס"><img src="img/logo-smart.png" alt="smart"></div>
+
+  <h1 id="title">מה הוא ביטוח הפניקס זהיר?</h1>
+  <p id="lead"></p>
+
+  <div id="tabs" role="tablist">
+    <button class="tab" data-k="car" role="tab">באיזה רכב?</button>
+    <button class="tab" data-k="who" role="tab">מי יכול להיות מבוטח?</button>
+    <button class="tab" data-k="hist" role="tab">העבר הביטוחי</button>
+  </div>
+
+  <div id="card" role="tabpanel" aria-live="polite">
+    <div class="start"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>לחצו על הלשוניות</span></div>
+  </div>
+
+  <div id="scene">
+    <div class="view on" id="v-car">
+      <div class="base"></div>
+      <video src="img/holo-car.mp4" poster="img/holo-car.jpg" muted loop playsinline autoplay></video>
+      <div class="note" id="car-note" style="display:none"></div>
+    </div>
+    <div class="view" id="v-who">
+      <div class="remember"></div>
+      <div class="axis"><h4>גיל</h4><div class="bar" id="bar-age"></div></div>
+      <div class="axis"><h4>ותק נהיגה</h4><div class="bar" id="bar-lic"></div></div>
+    </div>
+    <div class="view" id="v-hist">
+      <h4></h4>
+      <div class="stair"></div>
+      <div class="yrs"></div>
+      <div class="foot"></div>
+      <div class="note"></div>
+    </div>
+  </div>
+
+  <button id="prev" aria-label="הקודם">→</button>
+  <button id="go">הבנתי, אפשר להתקדם <span aria-hidden="true">←</span></button>
+</div>
+
+<script>
+/* המלל מהלומדה, כמו שהוא */
+const LEAD='פוליסת "הפניקס זהיר" היא תוכנית לביטוח רכב המציעה כיסוי ביטוחי מקיף (נזקי רכוש לרכב ולצד שלישי) או ביטוח צד ג\'.\rכדי להצטרף להפניקס זהיר (הביטוח המקיף), גם הרכב וגם המבוטח צריכים לעמוד בכמה תנאים.';
+const CAR={rows:['שווי הרכב 10,000–400,000 ₪','פרטי או מסחרי עד 3.5 טון','בבעלות פרטית ולשימוש פרטי בלבד'],
+  note:'שימו לב: רכב שעל הכביש מעל 25 שנה, רכב משטרה, רכב ביבוא אישי, רכבי ספורט וקבריולט - לא ניתן לצרף לפוליסה.'};
+const WHO={big:'בן 17 ומעלה בכל ותק נהיגה.',head:'זכרו -',defs:[['נהג צעיר','מתחת לגיל 24'],['נהג בוגר','בן 24 ומעלה'],['נהג חדש','בעל רישיון נהיגה פחות משנה'],['נהג ותיק','בעל רישיון נהיגה למעלה משנה']]};
+const HIST={p:"טופס עבר ביטוחי (נקרא גם 'טופס היעדר תביעות') מציג את היסטוריית התביעות של בעל הרכב בביטוח רכוש, ב-3 השנים האחרונות. לפוליסה זו נדרש עבר ביטוחי של שנה לפחות, כלומר יש לבדוק שבעל הרכב היה מבוטח בביטוח מקיף או צד ג' וכן, את מספר התביעות בעברו. עבור כל תקופת עבר ביטוחי ישנו מספר תביעות מקסימלי מותר, לפי הפירוט הבא:",
+  colA:'תקופת עבר ביטוחי',colB:'מספר תביעות מקסימלי',rows:[['שנה','0'],['שנתיים','1'],['שלוש שנים ומעלה','2']],
+  note:'שימו לב: מעבר למספר התביעות המקסימלי, או ללא עבר ביטוחי כלל, הלקוח לא עומד בתנאי הקבלה ולא ניתן לבטח אותו.'};
+const MARKS=['שנה לפחות','3 השנים האחרונות'];
+
+const $=s=>document.querySelector(s),mk=(t,c,x)=>Object.assign(document.createElement(t),{className:c||'',textContent:x||''});
+const fade=(el,d)=>{el.classList.add('in');el.style.setProperty('--d',d+'s');return el};
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),s=$('#stage');s.style.transform=`scale(${k})`;s.style.left=(innerWidth-1920*k)/2+'px';s.style.top=(innerHeight-1080*k)/2+'px'}
+addEventListener('resize',fit);fit();
+$('#lead').textContent=LEAD.replace('\r','\n');
+function para(text,cls){const p=mk('p',cls);let rest=text;
+  while(rest){let at=-1,m='';MARKS.forEach(x=>{const i=rest.indexOf(x);if(i>=0&&(at<0||i<at)){at=i;m=x}});
+    if(at<0){p.append(rest);break}p.append(rest.slice(0,at),mk('span','hot',m));rest=rest.slice(at+m.length)}
+  return p}
+
+/* מילוי התצוגות שמשתמשות במלל */
+$('#car-note').textContent=CAR.note;$('#v-who .remember').textContent=WHO.head;
+[['bar-age',0],['bar-lic',2]].forEach(([id,k])=>WHO.defs.slice(k,k+2).forEach(([a,b],i)=>{const d=mk('div',i?'b':'a');d.style.setProperty('--i',i+k);d.append(mk('b','',a),mk('span','',b));$('#'+id).append(d)}));
+$('#v-hist h4').textContent=HIST.colB;$('#v-hist .foot').textContent=HIST.colA;$('#v-hist .note').textContent=HIST.note;
+HIST.rows.forEach(([y,n],i)=>{const d=mk('div');d.style.setProperty('--n',n);d.style.setProperty('--i',i);d.append(mk('b','',n));$('#v-hist .stair').append(d);$('#v-hist .yrs').append(mk('span','',y))});
+
+let teenPlayed=false;
+const BUILD={
+  car(card){card.append(fade(mk('h2','','באיזה רכב?'),0));const r=mk('div','rows');CAR.rows.forEach((x,i)=>{const d=mk('div');const m=x.match(/[\d,]+–[\d,]+/);
+    /* טווח מספרים נקרא משמאל לימין גם בתוך משפט בעברית; המלל עצמו לא משתנה */
+    if(m){const n=mk('bdi','',m[0]);n.dir='ltr';d.append(x.slice(0,m.index),n,x.slice(m.index+m[0].length))}else d.textContent=x;r.append(fade(d,.2+i*.25))});card.append(r);
+    const n=$('#car-note');n.style.display='';fade(n,1)},
+  /* הדמות: בפעם הראשונה מנגנים את שליפת הכרטיס, ואחר כך (גם כשחוזרים ללשונית) היא כבר בתמונה הסופית */
+  who(card){const w=mk('div','who');let el;
+    const still=()=>{const im=new Image();im.src='img/teen-end.png';im.alt='צעיר מושיט כרטיס';im.className='still';return im};
+    /* ספארי (אייפון ומק) לא מציג שקיפות בסרטון, ולכן שם מופיעה התמונה הסופית עם קפיצה קטנה */
+    const apple=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+    if(teenPlayed)el=still();
+    else if(apple){el=still();el.classList.add('popin');teenPlayed=true}
+    else{el=document.createElement('video');
+      Object.assign(el,{src:'img/teen-anim.webm',muted:true,playsInline:true,autoplay:true});el.setAttribute('aria-label','צעיר שולף ומושיט כרטיס');
+      el.onended=()=>{teenPlayed=true};el.onerror=()=>{teenPlayed=true;el.replaceWith(still())};teenPlayed=true}
+    w.append(fade(mk('div','big',WHO.big),.35),el);card.append(fade(mk('h2','','מי יכול להיות מבוטח?'),0),w)},
+  hist(card){card.append(fade(mk('h2','','העבר הביטוחי'),0),fade(para(HIST.p,'long'),.15));fade($('#v-hist .note'),.9)}
+};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k,card=$('#card');
+  document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('now',x===b);x.setAttribute('aria-selected',x===b)});
+  document.querySelectorAll('.view').forEach(v=>{v.classList.toggle('on',v.id==='v-'+k)});
+  /* מפעיל מחדש את אנימציית הכניסה של התצוגה */
+  document.querySelectorAll('#v-'+k+' .in').forEach(e=>{e.classList.remove('in');void e.offsetWidth});
+  card.replaceChildren();BUILD[k](card);b.classList.add('seen');
+  if(document.querySelectorAll('.tab.seen').length===3)setTimeout(()=>$('#go').classList.add('show'),1200);
+});
+
+/* בתוך הלומדה: "הבא" ממשיך בלומדה, הבית חוזר למסך הנסיעות, והסכום שנצבר מוצג מהלומדה */
+(()=>{if(parent===window)return;let P=null;try{P=parent.GetPlayer&&parent.GetPlayer()}catch(e){}
+  $('#go').onclick=()=>{try{parent.taxiDone()}catch(e){}};
+  $('#prev').onclick=()=>{try{parent.taxiGo('2.2')}catch(e){}};
+  /* כפתור הקול משותף לכל הגרסה */
+  const S=$('#sound'),ON=S.innerHTML,OFF='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>',paint=m=>{S.innerHTML=m?OFF:ON};
+  S.style.cursor='pointer';try{paint(parent.taxiMuted())}catch(e){}S.onclick=()=>{try{paint(parent.taxiMute())}catch(e){}};
+  $('#home').style.cursor='pointer';$('#home').onclick=()=>{try{parent.taxiHome()}catch(e){}};
+  try{if(P)$('#money span').textContent=(+P.GetVar('money')||0)+' ₪'}catch(e){}})();
+</script>
+</body>
+</html>

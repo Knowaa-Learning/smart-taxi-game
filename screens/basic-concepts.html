@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מושגים בסיסיים</title>
+<!-- סקיצה לשקף 2.2 של הלומדה. המלל הוא המלל המאושר של השקף, מילה במילה. העיצוב, הסידור והאיור חדשים. -->
+<style>
+@font-face{font-family:Ploni;src:url(fonts/ploni-light.woff) format('woff');font-weight:300}
+@font-face{font-family:Ploni;src:url(fonts/ploni-bold.woff) format('woff');font-weight:700}
+@font-face{font-family:Ploni;src:url(fonts/ploni-black.woff) format('woff');font-weight:900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050a24;overflow:hidden}
+body{font-family:Ploni,Arial,sans-serif;color:#fff}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;background:url(img/screen-bg.png) center/cover}
+:root{--r:124px;--l:270px;--body:#ff9a4d;--prop:#4fd8ff}
+
+/* פס עליון כמו בלומדה */
+.hud{position:absolute;top:30px;height:92px;border-radius:24px;border:1.5px solid #ffffff2e;background:linear-gradient(#1c2a6ee0,#101a52e6);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700}
+#money{left:72px;width:480px;gap:14px}
+#ladder{left:50%;width:675px;margin-left:-337px;gap:110px;color:#ffffff99}
+.ic{position:absolute;top:34px;width:84px;height:84px;border-radius:22px;border:1.5px solid #ffffff2e;background:#16226ae6;display:grid;place-items:center}
+.ic svg{width:40px;height:40px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#home{right:395px}#sound{right:283px}
+#logo{position:absolute;right:56px;top:20px;width:188px;height:112px}#logo img{position:absolute;left:0;top:0;width:188px;height:112px}#logo img:nth-child(2){left:31px;top:15px;width:126px;height:46px}#logo img:nth-child(3){left:74px;top:59px;width:79px;height:22px}
+#prev{position:absolute;right:56px;bottom:56px;width:86px;height:86px;border-radius:22px;border:1.5px solid #ffffff40;background:#16226ae6;color:#fff;font-size:40px;cursor:pointer}
+
+/* בועת הנהג, כמו בלומדה */
+#bubble{position:absolute;left:96px;top:186px;padding:22px 46px 26px;border-radius:26px;background:linear-gradient(#26357ef2,#18245ef2);border:1.5px solid #ffffff26;font-size:36px;font-weight:700;box-shadow:0 14px 30px #02061f88}
+#bubble::after{content:'';position:absolute;left:90px;bottom:-24px;border:13px solid transparent;border-top-color:#1b2862;border-left-color:#1b2862}
+
+/* כותרת ומשפט פתיחה */
+#title{position:absolute;right:var(--r);top:292px;font-size:52px;line-height:1;font-weight:900}
+#lead{position:absolute;right:var(--r);top:356px;font-size:32px;line-height:1;font-weight:300;color:#d9ecff}
+
+/* שורת הלשוניות */
+#tabs{position:absolute;right:var(--r);top:410px;display:flex;gap:16px}
+.tab{position:relative;width:300px;height:78px;border-radius:22px;border:1.5px solid #ffffff38;background:linear-gradient(90deg,#ffffff10,#ffffff24);color:#fff;font:700 34px Ploni,Arial;text-align:right;padding:0 30px 5px 76px;cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
+.tab::after{content:'';position:absolute;left:26px;top:50%;width:32px;height:32px;margin-top:-16px;border-radius:50%;border:2px solid #ffffffaa;display:grid;place-items:center;font:900 19px/1 Arial}
+.tab:hover{background:#ffffff33}
+.tab:focus-visible{outline:5px solid #fff;outline-offset:4px}
+.tab.now{background:#fde5d4;color:#0e1a4e;border-color:#fde5d4;box-shadow:0 0 36px #fde5d455}
+.tab.now::after{border-color:#0e1a4e}
+.tab.seen::after{content:'✓';background:#0e1a4e;border-color:#0e1a4e;color:#7fe6cb}
+
+/* שתי עמודות שוות: כרטיס מימין, איור משמאל, באותו גובה */
+#card,#scene{position:absolute;top:510px;height:380px;width:676px;border-radius:26px}
+#scene{left:var(--l);overflow:hidden;border:1.5px solid #6fe9ff55;box-shadow:0 0 50px #2a8cff33}
+#card{right:var(--r);width:818px!important;padding:28px 42px 22px;border:1.5px solid #ffffff2e;background:linear-gradient(160deg,#1d2c86e6,#0c1650f0);box-shadow:inset 0 1px 0 #ffffff22,0 20px 40px #02061f55;overflow:hidden}
+
+/* האיור: כשבוחרים לשונית הוא נהיה שחור-לבן וכהה, והחלקים שהלשונית מכסה עולים בצבע */
+#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#scene .base{transition:filter .7s ease}
+#scene.focus .base{filter:grayscale(1) brightness(.32) contrast(1.1)}
+#scene .cut{opacity:0;transition:opacity .6s ease}
+#scene .cut.on{opacity:1;animation:pulse 2.4s ease-in-out .6s infinite}
+#scene .cut.body{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px #ff9a4d) drop-shadow(0 0 28px #ff7a2e);--g2:drop-shadow(0 0 4px #fff) drop-shadow(0 0 20px #ffb070) drop-shadow(0 0 40px #ff7a2e)}
+#scene .cut.prop{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px #4fd8ff) drop-shadow(0 0 28px #2a9cff);--g2:drop-shadow(0 0 4px #fff) drop-shadow(0 0 20px #8ae8ff) drop-shadow(0 0 40px #2a9cff)}
+@keyframes pulse{50%{filter:var(--g2)}}
+#nope{position:absolute;left:43%;top:31%;width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;background:#ff4d63;border:5px solid #fff;display:grid;place-items:center;font:900 48px/1 Arial;color:#fff;box-shadow:0 0 30px #ff4d63;transform:scale(0);transition:transform .35s cubic-bezier(.2,1.8,.4,1)}
+#nope.on{transform:scale(1)}
+
+/* תוכן הכרטיס */
+#card .in,#scene .in{opacity:0;animation:in .6s ease forwards;animation-delay:var(--d,0s)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#card h2{font-size:38px;line-height:1;font-weight:900;display:flex;align-items:center;gap:16px}
+#card h2::before{content:'';width:10px;height:38px;border-radius:6px;background:var(--c)}
+#card p{margin-top:16px;font-size:30px;line-height:1.34;font-weight:300}
+#card .hot{font-weight:700;color:var(--c)}
+#card .note{margin-top:18px;padding:16px 22px 18px;border-radius:16px;background:#ff4d631f;border:1.5px solid #ff4d6366;font-size:29px;line-height:1.3;display:flex;gap:14px;align-items:flex-start}
+#card .note::before{content:'✕';flex:none;width:34px;height:34px;margin-top:2px;border-radius:50%;background:#ff4d63;display:grid;place-items:center;font:900 18px/1 Arial}
+#card .crit{margin-top:16px;padding-top:14px;border-top:1.5px solid #ffffff1f}
+#card .crit b{display:block;font-size:25px;font-weight:700;color:#cfe6ff;margin-bottom:12px}
+#card .chips{display:flex;flex-wrap:wrap;gap:9px}
+#card .chips span{padding:5px 16px 8px;border-radius:30px;background:#ffffff14;border:1.5px solid #ffffff30;font-size:24px}
+#scene .sum{position:absolute;left:18px;right:18px;bottom:18px;padding:12px 24px 15px;border-radius:16px;background:linear-gradient(90deg,#7fe6cbf2,#6fe9fff2);color:#0d1a4c;font-size:26px;line-height:1.28;font-weight:700;box-shadow:0 10px 30px #02061f88}
+#card .start{height:100%;display:grid;place-content:center;justify-items:center;gap:22px;text-align:center;color:#cfe6ff}
+#card .start svg{width:70px;height:70px;fill:none;stroke:#6fe9ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:up 1.6s ease-in-out infinite}
+#card .start span{font-size:34px;font-weight:700;color:#fff}
+@keyframes up{50%{transform:translateY(-12px)}}
+/* כפתור ההמשך מופיע רק אחרי ששלוש הלשוניות נפתחו, כמו בלומדה */
+#go{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:14px 46px 18px;border:0;border-radius:40px;background:linear-gradient(#ff8a5c,#f0603a);color:#fff;font:700 32px Ploni,Arial;box-shadow:0 10px 30px #f0603a66;cursor:pointer;display:none}
+#go.show{display:block;animation:nextin .5s cubic-bezier(.2,1.8,.4,1)}
+#go:hover{background:linear-gradient(#ff9a70,#f2704c)}#go:focus-visible{outline:5px solid #fff;outline-offset:4px}
+@keyframes nextin{from{opacity:0;transform:translateX(-50%) scale(.5)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#card .in{opacity:1}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hud" id="money">הרווחת <span>0 ₪</span></div>
+  <div class="hud" id="ladder"><span>200 ₪</span><span>100 ₪</span><span>50 ₪</span></div>
+  <div class="ic" id="home" aria-label="בית"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></div>
+  <div class="ic" id="sound" aria-label="קול"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/></svg></div>
+  <div id="logo"><img src="img/logo-box.png" alt=""><img src="img/logo-phoenix.png" alt="הפניקס"><img src="img/logo-smart.png" alt="smart"></div>
+  <div id="bubble">רגע לפני שמתחילים...</div>
+
+  <h1 id="title">מושגים בסיסיים</h1>
+  <p id="lead">בנסיעה הראשונה נכיר את פוליסת ״רכב זהיר״, אתם חגורים?</p>
+
+  <div id="tabs" role="tablist">
+    <button class="tab" data-k="body" role="tab">ביטוח חובה</button>
+    <button class="tab" data-k="third" role="tab">ביטוח צד ג'</button>
+    <button class="tab" data-k="full" role="tab">ביטוח מקיף</button>
+  </div>
+
+  <div id="card" role="tabpanel" aria-live="polite">
+    <div class="start"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>לחצו על הלשוניות</span></div>
+  </div>
+
+  <div id="scene">
+    <img class="base" src="img/accident.jpg" alt="תאונה קטנה: הולך רגל על מעבר החצייה, רכב לבן עם נהגת ונוסע שפגע ברכב אדום ובגדר">
+    <img class="cut" id="c-own" src="img/cut-own.png" alt="">
+    <img class="cut" id="c-other" src="img/cut-other.png" alt="">
+    <img class="cut" id="c-people" src="img/cut-people.png" alt="">
+    <div id="nope" aria-hidden="true">✕</div>
+  </div>
+
+  <button id="prev" aria-label="הקודם">→</button>
+  <button id="go">הבנתי, אפשר להתחיל בנסיעה <span aria-hidden="true">←</span></button>
+</div>
+
+<script>
+/* המלל מהלומדה. show = מה נדלק באיור: body = נזקי גוף (כתום), prop = נזקי רכוש (תכלת) */
+const TABS={
+  body:{t:'ביטוח חובה',c:'var(--body)',p:'זהו ביטוח המכסה נזקי גוף של הנהג, של היושבים ברכב ושל הולך רגל שנפגע מהרכב.',show:{people:'body'},
+    crit:{h:'גובה הפרמיה מושפע מכמה קריטריונים:',list:['גיל','ותק נהיגה','נפח מנוע','כוח סוס','מערכות בטיחות','עבר ביטוחי','שלילות רישיון']}},
+  third:{t:"ביטוח צד ג'",c:'var(--prop)',p:'זהו ביטוח המכסה נזקי רכוש שהרכב המבוטח גרם לרכוש של צד שלישי למשל: פגיעה ברכב אחר, בגדר, בחנות או בחומה.',show:{other:'prop'},nope:true,
+    note:'שימו לב: הביטוח אינו מכסה נזק לרכב המבוטח.'},
+  full:{t:'ביטוח מקיף',c:'var(--prop)',p:"זהו ביטוח המכסה נזקי רכוש עצמיים, כלומר נזקים לרכב המבוטח, וגם נזקי רכוש לצד ג'.",show:{own:'prop',other:'prop'}}
+};
+const SUM="לסיכום: ביטוח חובה מכסה נזקי גוף. ביטוח מקיף או צד ג' מכסה נזקי רכוש.";
+const MARKS=['נזקי גוף','נזקי רכוש'];
+
+const $=s=>document.querySelector(s),mk=(t,c,x)=>Object.assign(document.createElement(t),{className:c||'',textContent:x||''});
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080),s=$('#stage');s.style.transform=`scale(${k})`;s.style.left=(innerWidth-1920*k)/2+'px';s.style.top=(innerHeight-1080*k)/2+'px'}
+addEventListener('resize',fit);fit();
+
+/* מדליק באיור את מה שהלשונית מכסה */
+function light(show){
+  ['own','other','people'].forEach(k=>{const c=$('#c-'+k);c.className='cut'+(show[k]?' '+show[k]:'');if(show[k])requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')))});
+  $('#scene').classList.toggle('focus',Object.keys(show).length>0);
+}
+/* פסקה עם המילים החשובות מודגשות, בלי לשנות את המלל */
+function para(text){const p=mk('p');let rest=text;
+  while(rest){let at=-1,m='';MARKS.forEach(x=>{const i=rest.indexOf(x);if(i>=0&&(at<0||i<at)){at=i;m=x}});
+    if(at<0){p.append(rest);break}p.append(rest.slice(0,at),mk('span','hot',m));rest=rest.slice(at+m.length)}
+  return p}
+const fade=(el,d)=>{el.classList.add('in');el.style.setProperty('--d',d+'s');return el};
+
+const seen=new Set();let done=false;
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  const T=TABS[b.dataset.k],card=$('#card');
+  document.querySelectorAll('.tab').forEach(x=>{x.classList.toggle('now',x===b);x.setAttribute('aria-selected',x===b)});
+  $('#scene .sum')?.remove();light(T.show);$('#nope').classList.toggle('on',!!T.nope);
+  card.style.setProperty('--c',T.c);card.replaceChildren();
+  card.append(fade(mk('h2','',T.t),0),fade(para(T.p),.15));
+  if(T.note)card.append(fade(mk('div','note',T.note),.45));
+  if(T.crit){const w=mk('div','crit');w.append(mk('b','',T.crit.h));const ch=mk('div','chips');T.crit.list.forEach(x=>ch.append(mk('span','',x)));w.append(ch);card.append(fade(w,.45))}
+  b.classList.add('seen');seen.add(b.dataset.k);
+  if(seen.size===3&&!done){done=true;setTimeout(summary,1600);setTimeout(()=>$('#go').classList.add('show'),2200)}
+});
+/* אחרי שכל הלשוניות נפתחו: כל האיור נדלק, אנשים בכתום ורכוש בתכלת, והסיכום עולה בתחתית האיור */
+function summary(){
+  $('#nope').classList.remove('on');
+  light({own:'prop',other:'prop',people:'body'});
+  $('#scene').append(fade(mk('div','sum',SUM),0));
+}
+
+/* בתוך הלומדה: "הבא" ממשיך בלומדה, הבית חוזר למסך הנסיעות, והסכום שנצבר מוצג מהלומדה */
+(()=>{if(parent===window)return;let P=null;try{P=parent.GetPlayer&&parent.GetPlayer()}catch(e){}
+  $('#go').onclick=()=>{try{parent.taxiDone()}catch(e){}};
+  $('#prev').onclick=()=>{try{parent.taxiGo('2.1')}catch(e){}};
+  /* כפתור הקול משותף לכל הגרסה */
+  const S=$('#sound'),ON=S.innerHTML,OFF='<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6"/></svg>',paint=m=>{S.innerHTML=m?OFF:ON};
+  S.style.cursor='pointer';try{paint(parent.taxiMuted())}catch(e){}S.onclick=()=>{try{paint(parent.taxiMute())}catch(e){}};
+  $('#home').style.cursor='pointer';$('#home').onclick=()=>{try{parent.taxiHome()}catch(e){}};
+  try{if(P)$('#money span').textContent=(+P.GetVar('money')||0)+' ₪'}catch(e){}})();
+</script>
+</body>
+</html>
