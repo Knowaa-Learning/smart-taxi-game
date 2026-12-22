@@ -2,7 +2,7 @@ name: Unpack uploaded zip parts
 on:
   push:
     branches: [main]
-    paths: ['parts/**']
+    paths: ['parts/part-ak']
 permissions:
   contents: write
 jobs:
